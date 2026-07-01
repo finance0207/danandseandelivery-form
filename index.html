@@ -193,11 +193,16 @@
       pointer-events: none;
     }
 
-    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
     .toast.success { background: #38a169; }
     .toast.error   { background: #e53e3e; }
     .toast.info    { background: #3182ce; }
 
+    /* 記錄列表 */
     .records-header {
       display: flex;
       justify-content: space-between;
@@ -218,7 +223,9 @@
       font-weight: 600;
     }
 
-    .records-table-wrapper { overflow-x: auto; }
+    .records-table-wrapper {
+      overflow-x: auto;
+    }
 
     table {
       width: 100%;
@@ -252,6 +259,12 @@
       color: #aaa;
       padding: 24px;
       font-size: 0.9rem;
+    }
+
+    .hint {
+      font-size: 0.76rem;
+      color: #999;
+      margin-top: 3px;
     }
   </style>
 </head>
@@ -353,24 +366,29 @@
   </div>
 </div>
 
+<!-- Toast 通知 -->
 <div class="toast" id="toast"></div>
 
 <script>
-  // ── 已寫入你的 Apps Script 網址 ──────────────────────────
+  // ── API 網址（已固定，無需使用者設定）───────────────────
   const API_URL = "https://script.google.com/macros/s/AKfycbwXzYC0Z3YWKtEVk-Vtn-Gy_pG_UBQQxu-_nuawiVpEeBoXcx2vDWgqP8lQKXRGaYdRNw/exec";
 
+  // ── 預設資料 ──────────────────────────────────────────────
   const DEFAULT_SENDERS  = ["Koko", "Ray", "Rita", "Jennifer", "Niu", "88"];
-  const DEFAULT_PROJECTS = ["Acerpure", "Cemax", "Dfun", "Redbull"];
+  const DEFAULT_PROJECTS = ["Acerpure", "Cemax", "Dfun", "Redbull"]; // 字母排序
 
+  // ── 狀態 ─────────────────────────────────────────────────
   let senders  = [];
   let projects = [];
   let records  = [];
 
+  // ── 初始化 ────────────────────────────────────────────────
   function init() {
     senders  = JSON.parse(localStorage.getItem("senders"))  || [...DEFAULT_SENDERS];
     projects = JSON.parse(localStorage.getItem("projects")) || [...DEFAULT_PROJECTS];
     records  = JSON.parse(localStorage.getItem("records"))  || [];
 
+    // 今天日期預設
     document.getElementById("orderDate").value = new Date().toISOString().split("T")[0];
 
     renderSenders();
@@ -378,6 +396,7 @@
     renderRecords();
   }
 
+  // ── 寄件人 ────────────────────────────────────────────────
   function renderSenders() {
     const sel = document.getElementById("sender");
     const cur = sel.value;
@@ -388,6 +407,7 @@
       if (s === cur) opt.selected = true;
       sel.appendChild(opt);
     });
+
     const tags = document.getElementById("senderTags");
     tags.innerHTML = "";
     senders.filter(s => !DEFAULT_SENDERS.includes(s)).forEach(s => {
@@ -412,6 +432,7 @@
     renderSenders();
   }
 
+  // ── 專案 ─────────────────────────────────────────────────
   function renderProjects() {
     const sorted = [...projects].sort((a, b) => a.localeCompare(b, "en"));
     const sel = document.getElementById("project");
@@ -423,6 +444,7 @@
       if (p === cur) opt.selected = true;
       sel.appendChild(opt);
     });
+
     const tags = document.getElementById("projectTags");
     tags.innerHTML = "";
     projects.filter(p => !DEFAULT_PROJECTS.includes(p))
@@ -449,6 +471,7 @@
     renderProjects();
   }
 
+  // ── 工具 tag ─────────────────────────────────────────────
   function makeTag(text, onRemove) {
     const span = document.createElement("span");
     span.className = "tag";
@@ -461,15 +484,17 @@
     return span;
   }
 
+  // ── 提交 ─────────────────────────────────────────────────
   async function submitForm() {
-    const sender    = document.getElementById("sender").value;
-    const date      = document.getElementById("orderDate").value;
-    const channel   = document.getElementById("channel").value;
-    const project   = document.getElementById("project").value;
-    const purpose   = document.getElementById("purpose").value.trim();
-    const recipient = document.getElementById("recipient").value.trim();
-    const note      = document.getElementById("note").value.trim();
+    const sender   = document.getElementById("sender").value;
+    const date     = document.getElementById("orderDate").value;
+    const channel  = document.getElementById("channel").value;
+    const project  = document.getElementById("project").value;
+    const purpose  = document.getElementById("purpose").value.trim();
+    const recipient= document.getElementById("recipient").value.trim();
+    const note     = document.getElementById("note").value.trim();
 
+    // 驗證
     if (!sender)    return showToast("請選擇寄件人", "error");
     if (!date)      return showToast("請填寫叫件日期", "error");
     if (!channel)   return showToast("請選擇叫件管道", "error");
@@ -480,14 +505,15 @@
     const record = { sender, date, channel, project, purpose, recipient, note,
                      time: new Date().toLocaleString("zh-TW") };
 
+    // 本地儲存
     records.unshift(record);
     save("records", records);
     renderRecords();
 
+    // 上傳至 Google Sheets
     const btn = document.getElementById("submitBtn");
     btn.disabled = true;
     btn.textContent = "上傳中…";
-
     try {
       await fetch(API_URL, {
         method: "POST",
@@ -497,22 +523,27 @@
       });
       showToast("✅ 已成功上傳至 Google Sheets！", "success");
     } catch (err) {
-      showToast("⚠️ 上傳失敗，請檢查網路連線", "error");
+      showToast("⚠️ 上傳失敗，請確認網路連線", "error");
     } finally {
       btn.disabled = false;
       btn.textContent = "✉️ 提交叫件記錄";
     }
 
+    // 清空表單（保留常用選項）
     document.getElementById("purpose").value   = "";
     document.getElementById("recipient").value = "";
     document.getElementById("note").value      = "";
   }
 
+  // ── 記錄列表 ─────────────────────────────────────────────
   function renderRecords() {
-    const tbody    = document.getElementById("recordsBody");
+    const tbody = document.getElementById("recordsBody");
     const emptyMsg = document.getElementById("emptyMsg");
     tbody.innerHTML = "";
-    if (records.length === 0) { emptyMsg.style.display = "block"; return; }
+    if (records.length === 0) {
+      emptyMsg.style.display = "block";
+      return;
+    }
     emptyMsg.style.display = "none";
     records.forEach(r => {
       const tr = document.createElement("tr");
@@ -535,7 +566,10 @@
     showToast("本地記錄已清除", "info");
   }
 
-  function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+  // ── 工具函式 ─────────────────────────────────────────────
+  function save(key, val) {
+    localStorage.setItem(key, JSON.stringify(val));
+  }
 
   function showToast(msg, type = "info") {
     const t = document.getElementById("toast");
@@ -545,6 +579,7 @@
     t._timer = setTimeout(() => { t.className = "toast"; }, 3200);
   }
 
+  // Enter 鍵新增
   document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("newSender").addEventListener("keydown",  e => { if (e.key === "Enter") addSender(); });
     document.getElementById("newProject").addEventListener("keydown", e => { if (e.key === "Enter") addProject(); });
