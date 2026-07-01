@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>快遞叫件記錄系統</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", "Microsoft JhengHei", sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 30px 15px;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      color: #fff;
+      font-size: 1.8rem;
+      margin-bottom: 24px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      margin-bottom: 20px;
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      color: #555;
+      margin-bottom: 18px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #f0f0f0;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 520px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group.full-width {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #444;
+    }
+
+    label span.required {
+      color: #e53e3e;
+      margin-left: 3px;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    select,
+    textarea {
+      padding: 10px 12px;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: #333;
+      transition: border-color 0.2s;
+      background: #fafafa;
+      width: 100%;
+    }
+
+    input[type="text"]:focus,
+    input[type="date"]:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #667eea;
+      background: #fff;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .add-item-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .add-item-row input {
+      flex: 1;
+    }
+
+    .btn-add {
+      padding: 8px 14px;
+      background: #667eea;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+
+    .btn-add:hover { background: #5a67d8; }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+      min-height: 28px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #eef0ff;
+      color: #4c51bf;
+      border-radius: 20px;
+      padding: 3px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .tag button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #a0aec0;
+      font-size: 0.9rem;
+      line-height: 1;
+      padding: 0 2px;
+    }
+
+    .tag button:hover { color: #e53e3e; }
+
+    .btn-submit {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      margin-top: 8px;
+    }
+
+    .btn-submit:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn-submit:active { transform: translateY(0); }
+    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .toast {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      padding: 14px 22px;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: opacity 0.3s, transform 0.3s;
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { background: #38a169; }
+    .toast.error   { background: #e53e3e; }
+    .toast.info    { background: #3182ce; }
+
+    .records-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .records-header h2 { border: none; margin: 0; padding: 0; }
+
+    .btn-toggle {
+      padding: 6px 14px;
+      background: #eef0ff;
+      color: #4c51bf;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .records-table-wrapper { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+
+    th {
+      background: #f7f8ff;
+      color: #555;
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 2px solid #e8eaff;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #f0f0f0;
+      color: #333;
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    tr:hover td { background: #f7f8ff; }
+
+    .empty-msg {
+      text-align: center;
+      color: #aaa;
+      padding: 24px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>📦 快遞叫件記錄系統</h1>
+
+  <!-- 表單 -->
+  <div class="card">
+    <h2>📋 填寫叫件資訊</h2>
+    <div class="form-grid">
+
+      <!-- 寄件人 -->
+      <div class="form-group">
+        <label>寄件人 <span class="required">*</span></label>
+        <select id="sender"></select>
+        <div class="add-item-row">
+          <input type="text" id="newSender" placeholder="新增寄件人…" />
+          <button class="btn-add" onclick="addSender()">新增</button>
+        </div>
+        <div class="tag-list" id="senderTags"></div>
+      </div>
+
+      <!-- 叫件日期 -->
+      <div class="form-group">
+        <label>叫件日期 <span class="required">*</span></label>
+        <input type="date" id="orderDate" />
+      </div>
+
+      <!-- 叫件管道 -->
+      <div class="form-group">
+        <label>叫件管道 <span class="required">*</span></label>
+        <select id="channel">
+          <option value="">請選擇</option>
+          <option value="全球">全球</option>
+          <option value="Lalamove">Lalamove</option>
+        </select>
+      </div>
+
+      <!-- 專案名稱 -->
+      <div class="form-group">
+        <label>專案名稱 <span class="required">*</span></label>
+        <select id="project"></select>
+        <div class="add-item-row">
+          <input type="text" id="newProject" placeholder="新增專案名稱…" />
+          <button class="btn-add" onclick="addProject()">新增</button>
+        </div>
+        <div class="tag-list" id="projectTags"></div>
+      </div>
+
+      <!-- 叫件目的 -->
+      <div class="form-group full-width">
+        <label>叫件目的 <span class="required">*</span></label>
+        <input type="text" id="purpose" placeholder="請填寫叫件目的…" />
+      </div>
+
+      <!-- 收件人 -->
+      <div class="form-group">
+        <label>收件人 <span class="required">*</span></label>
+        <input type="text" id="recipient" placeholder="收件人姓名" />
+      </div>
+
+      <!-- 備註 -->
+      <div class="form-group">
+        <label>備註</label>
+        <textarea id="note" placeholder="選填備註內容…"></textarea>
+      </div>
+
+    </div>
+
+    <button class="btn-submit" id="submitBtn" onclick="submitForm()">✉️ 提交叫件記錄</button>
+  </div>
+
+  <!-- 本地記錄 -->
+  <div class="card">
+    <div class="records-header">
+      <h2>📂 本次記錄（本地暫存）</h2>
+      <button class="btn-toggle" onclick="clearLocal()">清除本地記錄</button>
+    </div>
+    <div class="records-table-wrapper">
+      <table id="recordsTable">
+        <thead>
+          <tr>
+            <th>時間</th>
+            <th>寄件人</th>
+            <th>日期</th>
+            <th>管道</th>
+            <th>專案</th>
+            <th>目的</th>
+            <th>收件人</th>
+            <th>備註</th>
+          </tr>
+        </thead>
+        <tbody id="recordsBody"></tbody>
+      </table>
+      <div class="empty-msg" id="emptyMsg">尚無記錄</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── 已寫入你的 Apps Script 網址 ──────────────────────────
+  const API_URL = "https://script.google.com/macros/s/AKfycbwXzYC0Z3YWKtEVk-Vtn-Gy_pG_UBQQxu-_nuawiVpEeBoXcx2vDWgqP8lQKXRGaYdRNw/exec";
+
+  const DEFAULT_SENDERS  = ["Koko", "Ray", "Rita", "Jennifer", "Niu", "88"];
+  const DEFAULT_PROJECTS = ["Acerpure", "Cemax", "Dfun", "Redbull"];
+
+  let senders  = [];
+  let projects = [];
+  let records  = [];
+
+  function init() {
+    senders  = JSON.parse(localStorage.getItem("senders"))  || [...DEFAULT_SENDERS];
+    projects = JSON.parse(localStorage.getItem("projects")) || [...DEFAULT_PROJECTS];
+    records  = JSON.parse(localStorage.getItem("records"))  || [];
+
+    document.getElementById("orderDate").value = new Date().toISOString().split("T")[0];
+
+    renderSenders();
+    renderProjects();
+    renderRecords();
+  }
+
+  function renderSenders() {
+    const sel = document.getElementById("sender");
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">請選擇</option>';
+    senders.forEach(s => {
+      const opt = document.createElement("option");
+      opt.value = s; opt.textContent = s;
+      if (s === cur) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    const tags = document.getElementById("senderTags");
+    tags.innerHTML = "";
+    senders.filter(s => !DEFAULT_SENDERS.includes(s)).forEach(s => {
+      tags.appendChild(makeTag(s, () => removeSender(s)));
+    });
+  }
+
+  function addSender() {
+    const val = document.getElementById("newSender").value.trim();
+    if (!val) return showToast("請輸入寄件人名稱", "info");
+    if (senders.includes(val)) return showToast("寄件人已存在", "info");
+    senders.push(val);
+    save("senders", senders);
+    document.getElementById("newSender").value = "";
+    renderSenders();
+    showToast(`已新增寄件人：${val}`, "success");
+  }
+
+  function removeSender(name) {
+    senders = senders.filter(s => s !== name);
+    save("senders", senders);
+    renderSenders();
+  }
+
+  function renderProjects() {
+    const sorted = [...projects].sort((a, b) => a.localeCompare(b, "en"));
+    const sel = document.getElementById("project");
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">請選擇</option>';
+    sorted.forEach(p => {
+      const opt = document.createElement("option");
+      opt.value = p; opt.textContent = p;
+      if (p === cur) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    const tags = document.getElementById("projectTags");
+    tags.innerHTML = "";
+    projects.filter(p => !DEFAULT_PROJECTS.includes(p))
+            .sort((a, b) => a.localeCompare(b, "en"))
+            .forEach(p => {
+              tags.appendChild(makeTag(p, () => removeProject(p)));
+            });
+  }
+
+  function addProject() {
+    const val = document.getElementById("newProject").value.trim();
+    if (!val) return showToast("請輸入專案名稱", "info");
+    if (projects.includes(val)) return showToast("專案已存在", "info");
+    projects.push(val);
+    save("projects", projects);
+    document.getElementById("newProject").value = "";
+    renderProjects();
+    showToast(`已新增專案：${val}`, "success");
+  }
+
+  function removeProject(name) {
+    projects = projects.filter(p => p !== name);
+    save("projects", projects);
+    renderProjects();
+  }
+
+  function makeTag(text, onRemove) {
+    const span = document.createElement("span");
+    span.className = "tag";
+    span.textContent = text;
+    const btn = document.createElement("button");
+    btn.textContent = "×";
+    btn.title = "移除";
+    btn.onclick = onRemove;
+    span.appendChild(btn);
+    return span;
+  }
+
+  async function submitForm() {
+    const sender    = document.getElementById("sender").value;
+    const date      = document.getElementById("orderDate").value;
+    const channel   = document.getElementById("channel").value;
+    const project   = document.getElementById("project").value;
+    const purpose   = document.getElementById("purpose").value.trim();
+    const recipient = document.getElementById("recipient").value.trim();
+    const note      = document.getElementById("note").value.trim();
+
+    if (!sender)    return showToast("請選擇寄件人", "error");
+    if (!date)      return showToast("請填寫叫件日期", "error");
+    if (!channel)   return showToast("請選擇叫件管道", "error");
+    if (!project)   return showToast("請選擇專案名稱", "error");
+    if (!purpose)   return showToast("請填寫叫件目的", "error");
+    if (!recipient) return showToast("請填寫收件人", "error");
+
+    const record = { sender, date, channel, project, purpose, recipient, note,
+                     time: new Date().toLocaleString("zh-TW") };
+
+    records.unshift(record);
+    save("records", records);
+    renderRecords();
+
+    const btn = document.getElementById("submitBtn");
+    btn.disabled = true;
+    btn.textContent = "上傳中…";
+
+    try {
+      await fetch(API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(record)
+      });
+      showToast("✅ 已成功上傳至 Google Sheets！", "success");
+    } catch (err) {
+      showToast("⚠️ 上傳失敗，請檢查網路連線", "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "✉️ 提交叫件記錄";
+    }
+
+    document.getElementById("purpose").value   = "";
+    document.getElementById("recipient").value = "";
+    document.getElementById("note").value      = "";
+  }
+
+  function renderRecords() {
+    const tbody    = document.getElementById("recordsBody");
+    const emptyMsg = document.getElementById("emptyMsg");
+    tbody.innerHTML = "";
+    if (records.length === 0) { emptyMsg.style.display = "block"; return; }
+    emptyMsg.style.display = "none";
+    records.forEach(r => {
+      const tr = document.createElement("tr");
+      [r.time, r.sender, r.date, r.channel, r.project, r.purpose, r.recipient, r.note]
+        .forEach(val => {
+          const td = document.createElement("td");
+          td.textContent = val || "—";
+          td.title = val || "";
+          tr.appendChild(td);
+        });
+      tbody.appendChild(tr);
+    });
+  }
+
+  function clearLocal() {
+    if (!confirm("確定清除本地所有記錄？（Google Sheets 上的資料不受影響）")) return;
+    records = [];
+    save("records", records);
+    renderRecords();
+    showToast("本地記錄已清除", "info");
+  }
+
+  function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+  function showToast(msg, type = "info") {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.className = `toast ${type} show`;
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.className = "toast"; }, 3200);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("newSender").addEventListener("keydown",  e => { if (e.key === "Enter") addSender(); });
+    document.getElementById("newProject").addEventListener("keydown", e => { if (e.key === "Enter") addProject(); });
+  });
+
+  init();
+</script>
+</body>
+</html>
